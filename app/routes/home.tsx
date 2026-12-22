@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { ENTRIES } from "../catalog/dictionary";
+import { ENTRIES as PORTAL_ENTRIES } from "../catalog/dictionary";
+import { EXTRA_ENTRIES, SPEC_BY_ID } from "../catalog/extra";
+import { Extra } from "../catalog/extra/view";
 import { parseOverrides, resolveLane, visibleEntries, type Lane } from "../catalog/lane";
 import { PREVIEWS } from "../catalog/previews";
+import { KIND_LABELS, SECTIONS, layoutSections, resolveSection, sectionOf } from "../catalog/sections";
 import type { Route } from "./+types/home";
 
-// shortcut: lane overrides live in this browser only. Export JSON to carry them; to commit, copy lane into dictionary.ts.
+// shortcut: lane overrides live in this browser only. Export JSON to carry them; to commit, copy lane into dictionary.ts or the extra batch.
 const STORE = "cch-catalogo-estados";
+const ENTRIES = [...PORTAL_ENTRIES, ...EXTRA_ENTRIES];
 
 const VISTAS = {
   celular: { w: 390, h: 780, label: "Celular" },
@@ -82,14 +86,27 @@ export default function Home() {
         (key === "panel" && value === "uso");
       if (clear) next.delete(key);
       else next.set(key, value);
+      if (key === "zona") {
+        next.delete("seccion");
+        next.delete("id");
+      }
       return next;
     }, { replace: true });
   };
 
-  const visible = visibleEntries(ENTRIES, overrides, zona, query);
+  const zoneEntries = visibleEntries(ENTRIES, overrides, zona, "");
+  const matches = visibleEntries(ENTRIES, overrides, zona, query);
   const requested = params.get("id");
-  const selected = visible.find((entry) => entry.id === requested) ?? visible[0] ?? null;
-  const Preview = selected ? PREVIEWS[selected.id] : null;
+  const sectionId = resolveSection(params.get("seccion"), zoneEntries, query.trim() ? null : requested);
+  const shown = query.trim() ? matches : matches.filter((entry) => sectionOf(entry.id) === sectionId);
+  const chipPool = query.trim() ? matches : zoneEntries;
+  const blocks = layoutSections(shown, (id) => {
+    const kind = SPEC_BY_ID.get(id)?.kind;
+    return kind ? KIND_LABELS[kind] : undefined;
+  });
+  const selected = shown.find((entry) => entry.id === requested) ?? shown[0] ?? null;
+  const selectedKind = selected ? SPEC_BY_ID.get(selected.id)?.kind : undefined;
+  const Preview = selected ? PREVIEWS[selected.id] : undefined;
   const lane = selected ? resolveLane(selected.lane, overrides[selected.id]) : zona;
   const counts = {
     existente: ENTRIES.filter((entry) => resolveLane(entry.lane, overrides[entry.id]) === "existente").length,
@@ -128,6 +145,7 @@ export default function Home() {
       id: entry.id,
       nombre: entry.nombre,
       lane: resolveLane(entry.lane, overrides[entry.id]),
+      seccion: sectionOf(entry.id),
       resumen: entry.resumen,
       requiere: entry.requiere,
       donde: entry.donde,
@@ -176,31 +194,78 @@ export default function Home() {
         </div>
       </header>
       <main className="work">
+        <fieldset className="seg sections">
+          <legend className="sr">Sección</legend>
+          {SECTIONS.filter((section) => chipPool.some((entry) => sectionOf(entry.id) === section.id)).map((section) => {
+            const count = chipPool.filter((entry) => sectionOf(entry.id) === section.id).length;
+            return (
+              <span key={section.id}>
+                <input
+                  id={`seccion-${section.id}`}
+                  type="radio"
+                  name="seccion"
+                  checked={!query.trim() && sectionId === section.id}
+                  onChange={() => {
+                    setParams((prev) => {
+                      const next = new URLSearchParams(prev);
+                      next.set("seccion", section.id);
+                      next.delete("q");
+                      next.delete("id");
+                      return next;
+                    }, { replace: true });
+                  }}
+                />
+                <label htmlFor={`seccion-${section.id}`}>{section.nombre} {count}</label>
+              </span>
+            );
+          })}
+        </fieldset>
         <nav className="list" aria-label="Componentes">
-          {visible.length === 0 ? (
+          {shown.length === 0 ? (
             <div className="empty">
-              <p>{query ? "Nada coincide con esa búsqueda." : "Esta zona está vacía."}</p>
+              <p>{query ? "Nada coincide con esa búsqueda." : "Esta sección está vacía."}</p>
               {query ? <button className="btn-quiet" type="button" onClick={() => setParam("q", "")}>Limpiar búsqueda</button> : null}
             </div>
-          ) : visible.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              aria-current={selected?.id === entry.id ? "true" : undefined}
-              onClick={() => setParam("id", entry.id)}
-            >
-              <strong>{entry.nombre}</strong>
-              <span>{entry.resumen}</span>
-            </button>
-          ))}
+          ) : (
+            <>
+              {query.trim() ? <p className="list-kind">Resultados en todas las secciones.</p> : null}
+              {blocks.map((block) => (
+                <div key={block.id}>
+                  {query.trim() ? <h3>{block.nombre}</h3> : null}
+                  {block.groups.map((group) => {
+                    const titled = block.groups.length > 1 || group.label !== "Piezas";
+                    return (
+                      <div key={group.label}>
+                        {titled ? (query.trim() ? <p className="list-kind">{group.label} {group.entries.length}</p> : <h3>{group.label} {group.entries.length}</h3>) : null}
+                        {group.entries.map((entry) => (
+                          <button
+                            key={entry.id}
+                            type="button"
+                            aria-current={selected?.id === entry.id ? "true" : undefined}
+                            onClick={() => setParam("id", entry.id)}
+                          >
+                            <strong>{entry.nombre}</strong>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </>
+          )}
         </nav>
         <section className="detail" aria-labelledby="componente-titulo">
           {!storeOk ? <p className="banner-error" role="alert">No pude leer los estados guardados. Se usa el diccionario original.</p> : null}
-          {selected && Preview ? (
+          {selected ? (
             <>
               <div className="detail-head">
                 <div>
                   <h2 id="componente-titulo">{selected.nombre}</h2>
+                  <p className="where">
+                    {SECTIONS.find((section) => section.id === sectionOf(selected.id))?.nombre}
+                    {selectedKind ? ` · ${KIND_LABELS[selectedKind]}` : ""}
+                  </p>
                   <p>{selected.resumen}</p>
                   {selected.lane !== lane ? (
                     <p className="where">
@@ -249,7 +314,7 @@ export default function Home() {
               <div className="stage-fit" id="escenario" ref={fitRef}>
                 <div className="stage-scaler" style={{ width: vista.w * scale, height: vista.h * scale }}>
                   <div className="stage-canvas" style={{ width: vista.w, height: vista.h, transform: `scale(${scale})` }}>
-                    <Preview />
+                    {Preview ? <Preview /> : <Extra id={selected.id} />}
                   </div>
                 </div>
               </div>
