@@ -2,6 +2,14 @@ import { useState } from "react";
 import { SPEC_BY_ID } from "./index";
 import type { ExtraSpec } from "./types";
 
+// shortcut: one renderer paints every referencia. Move a ficha to its own preview when that component ships in the portal.
+
+type Row = { campo: string; valor: string };
+
+function rowsOf(spec: ExtraSpec): Row[] {
+  return spec.campos.map((campo, index) => ({ campo, valor: spec.valores[index] ?? "" }));
+}
+
 export function Extra({ id }: { id: string }) {
   const spec = SPEC_BY_ID.get(id);
   if (!spec) {
@@ -21,70 +29,86 @@ export function Extra({ id }: { id: string }) {
 }
 
 function Body({ spec }: { spec: ExtraSpec }) {
+  const rows = rowsOf(spec);
   switch (spec.kind) {
     case "aviso":
       return (
         <article className="sp-banner">
-          <p>{spec.campos[0]}</p>
+          <p>
+            {rows[0]?.campo}: {rows[0]?.valor}
+          </p>
           <ul className="sp-list">
-            {spec.campos.slice(1).map((campo) => <li key={campo}>{campo}</li>)}
+            {rows.slice(1).map((row, index) => (
+              <li key={index}>
+                {row.campo}: {row.valor}
+              </li>
+            ))}
           </ul>
         </article>
       );
     case "lista":
       return (
         <ul className="sp-list">
-          {spec.campos.map((campo) => <li key={campo}>{campo}</li>)}
+          {rows.map((row, index) => (
+            <li key={index}>
+              {row.campo}: {row.valor}
+            </li>
+          ))}
         </ul>
       );
     case "tabla":
+      return <Tabla rows={rows} headers={["Dato", "Muestra"]} />;
     case "horario":
-      return <Tabla campos={spec.campos} horario={spec.kind === "horario"} />;
+      return <Tabla rows={rows} headers={["Bloque", "Horario"]} />;
     case "pasos":
-      return <Pasos campos={spec.campos} />;
+      return <Pasos rows={rows} />;
     case "ficha":
       return (
-        <dl>
-          {spec.campos.map((campo) => (
-            <div key={campo}>
-              <dt>{campo}</dt>
-              <dd>Valor de muestra</dd>
+        <dl className="sp-facts">
+          {rows.map((row, index) => (
+            <div key={index}>
+              <dt>{row.campo}</dt>
+              <dd>{row.valor}</dd>
             </div>
           ))}
         </dl>
       );
     case "formulario":
-      return <Formulario campos={spec.campos} />;
+      return <Formulario rows={rows} />;
     case "chips":
-      return <Chips campos={spec.campos} />;
+      return <Chips rows={rows} />;
     case "nota":
       return (
         <div className="sp-note">
-          {spec.campos.map((campo) => <p key={campo}>{campo}</p>)}
+          {rows.map((row, index) => (
+            <p key={index}>
+              {row.campo} {row.valor}
+            </p>
+          ))}
         </div>
       );
     case "estado":
-      return <Estado campos={spec.campos} />;
+      return <Estado rows={rows} />;
     default:
       return null;
   }
 }
 
-function Tabla({ campos, horario }: { campos: string[]; horario: boolean }) {
+function Tabla({ rows, headers }: { rows: Row[]; headers: [string, string] }) {
   return (
     <div className="sp-table-wrap">
       <table className="sp-table">
         <thead>
           <tr>
-            <th>{horario ? "Bloque" : "Campo"}</th>
-            <th>Valor de muestra</th>
+            <th>{headers[0]}</th>
+            <th>{headers[1]}</th>
           </tr>
         </thead>
         <tbody>
-          {campos.map((campo, index) => (
-            <tr key={campo}>
-              <th scope="row">{campo}</th>
-              <td>{horario ? "Horario de muestra" : `Muestra ${index + 1}`}</td>
+          {rows.map((row, index) => (
+            <tr key={index}>
+              <th scope="row">{row.campo}</th>
+              <td>{row.valor}</td>
             </tr>
           ))}
         </tbody>
@@ -93,19 +117,19 @@ function Tabla({ campos, horario }: { campos: string[]; horario: boolean }) {
   );
 }
 
-function Pasos({ campos }: { campos: string[] }) {
+function Pasos({ rows }: { rows: Row[] }) {
   const [now, setNow] = useState(0);
   return (
     <>
       <ol className="sp-steps">
-        {campos.map((campo, index) => (
-          <li key={campo} className={index === now ? "is-now" : undefined}>
-            {index + 1}. {campo}
+        {rows.map((row, index) => (
+          <li key={index} className={index === now ? "is-now" : undefined}>
+            {index + 1}. {row.campo}: {row.valor}
           </li>
         ))}
       </ol>
       <div className="sp-controls">
-        <button className="sp-btn" type="button" onClick={() => setNow((value) => (value + 1) % campos.length)}>
+        <button className="sp-btn" type="button" onClick={() => setNow((value) => (value + 1) % rows.length)}>
           Siguiente paso
         </button>
       </div>
@@ -113,7 +137,7 @@ function Pasos({ campos }: { campos: string[] }) {
   );
 }
 
-function Formulario({ campos }: { campos: string[] }) {
+function Formulario({ rows }: { rows: Row[] }) {
   const [status, setStatus] = useState("");
   return (
     <form
@@ -121,44 +145,54 @@ function Formulario({ campos }: { campos: string[] }) {
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        const missing = campos.some((_, index) => !String(data.get(`c${index}`) ?? "").trim());
+        const missing = rows.some((_, index) => !String(data.get(`c${index}`) ?? "").trim());
         setStatus(missing ? "Completa los campos de muestra." : "Nada se envió: el formulario no está conectado.");
       }}
     >
-      {campos.map((campo, index) => (
-        <label className="sp-field" key={campo}>
-          {campo}
-          <input name={`c${index}`} />
+      {rows.map((row, index) => (
+        <label className="sp-field" key={index}>
+          {row.campo}
+          <input name={`c${index}`} placeholder={row.valor} />
         </label>
       ))}
-      <button className="sp-btn" type="submit">Probar formulario</button>
+      <button className="sp-btn" type="submit">
+        Probar formulario
+      </button>
       {status ? <p role="status">{status}</p> : null}
     </form>
   );
 }
 
-function Chips({ campos }: { campos: string[] }) {
+function Chips({ rows }: { rows: Row[] }) {
   const [on, setOn] = useState(0);
   return (
-    <div className="sp-chips">
-      {campos.map((campo, index) => (
-        <button key={campo} type="button" aria-pressed={index === on} onClick={() => setOn(index)}>
-          {campo}
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="sp-chips">
+        {rows.map((row, index) => (
+          <button key={index} type="button" aria-pressed={index === on} onClick={() => setOn(index)}>
+            {row.campo}
+          </button>
+        ))}
+      </div>
+      <p className="sp-muestra">{rows[on]?.valor}</p>
+    </>
   );
 }
 
-function Estado({ campos }: { campos: string[] }) {
-  const [value, setValue] = useState(campos[0] ?? "");
+function Estado({ rows }: { rows: Row[] }) {
+  const [index, setIndex] = useState(0);
+  const current = rows[index] ?? rows[0];
   return (
     <label className="sp-field">
-      Estado de muestra
-      <select value={value} onChange={(event) => setValue(event.target.value)}>
-        {campos.map((campo) => <option key={campo}>{campo}</option>)}
+      Situación de muestra
+      <select value={String(index)} onChange={(event) => setIndex(Number(event.target.value))}>
+        {rows.map((row, option) => (
+          <option key={option} value={String(option)}>
+            {row.campo}
+          </option>
+        ))}
       </select>
-      <span role="status">Estado de muestra: {value}.</span>
+      <span role="status">{current?.valor}</span>
     </label>
   );
 }

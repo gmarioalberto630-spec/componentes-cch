@@ -314,7 +314,7 @@ export default function Home() {
               <div className="stage-fit" id="escenario" ref={fitRef}>
                 <div className="stage-scaler" style={{ width: vista.w * scale, height: vista.h * scale }}>
                   <div className="stage-canvas" style={{ width: vista.w, height: vista.h, transform: `scale(${scale})` }}>
-                    {Preview ? <Preview /> : <Extra id={selected.id} />}
+                    {Preview ? <Preview /> : <Extra key={selected.id} id={selected.id} />}
                   </div>
                 </div>
               </div>

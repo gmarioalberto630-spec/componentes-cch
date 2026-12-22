@@ -20,4 +20,5 @@ export type ExtraSpec = {
   requiere: string[];
   kind: ExtraKind;
   campos: string[];
+  valores: string[];
 };

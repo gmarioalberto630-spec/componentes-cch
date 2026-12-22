@@ -352,7 +352,7 @@ button, input, select, textarea { font-family: inherit; }
 
 .empty { margin: 0; max-width: 42ch; }
 
-.sp { min-height: 100%; color: var(--color-text); background: var(--color-paper); }
+.sp { min-height: 100%; color: var(--color-text); background: var(--color-paper); overflow-wrap: break-word; }
 
 .sp-pad { padding: 20px var(--space-4) 28px; }
 
@@ -710,6 +710,14 @@ button, input, select, textarea { font-family: inherit; }
 .sp-banner time { color: var(--color-ink); font-size: var(--text-sm); font-weight: 700; }
 
 .sp-list { margin: var(--space-3) 0 0; padding-left: 1.1rem; }
+
+.sp-facts { display: grid; gap: var(--space-3); margin: var(--space-3) 0 0; }
+
+.sp-facts div { display: grid; gap: var(--space-2); }
+
+.sp-facts dt { margin: 0; color: var(--color-ink); font-size: var(--text-sm); font-weight: 700; }
+
+.sp-facts dd { margin: 0; }
 
 .sp-list a { color: var(--color-ink); }
 
