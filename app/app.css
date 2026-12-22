@@ -1,15 +1,4 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: portal (by request) · brand: CCH Sur (portal.css 2026-12-21) · v2.0.0 */
+/* critique: la mesa muestra el componente a escala; el azul marca la zona y el oro solo publica */
 @import "tailwindcss";
-
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-}
-
-html,
-body {
-  @apply bg-white dark:bg-gray-950;
-
-  @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
-  }
-}
+@import "./catalog.css";
