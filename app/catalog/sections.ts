@@ -59,6 +59,14 @@ const DICTIONARY_SECTION: Record<string, SectionId> = {
   "seccion-vacia": "interfaz",
   esqueleto: "interfaz",
   "tipo-enlace": "interfaz",
+  loader: "sitio",
+  "menu-mega": "sitio",
+  "buscador-sitio": "sitio",
+  "hero-video": "sitio",
+  banda: "sitio",
+  "audiencia-fija": "sitio",
+  revelado: "interfaz",
+  estacion: "acervo",
 };
 
 export const KIND_LABELS = {

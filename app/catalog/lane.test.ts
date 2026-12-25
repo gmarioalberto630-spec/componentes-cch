@@ -35,7 +35,7 @@ test("every dictionary id is a preview key", () => {
   const previews = readFileSync(new URL("./previews.tsx", import.meta.url), "utf8");
   const block = previews.slice(previews.indexOf("export const PREVIEWS"));
   const ids = [...dictionary.matchAll(/^\s+id: "([^"]+)"/gm)].map((match) => match[1]);
-  assert.equal(ids.length, 46);
+  assert.equal(ids.length, 54);
   for (const id of ids) {
     const key = id.includes("-") ? `"${id}":` : `${id}:`;
     assert.ok(block.includes(key), id);
@@ -93,7 +93,7 @@ test("the 500 referencias do not share a specimen", () => {
 test("every component lands in one section", () => {
   const dictionary = readFileSync(new URL("./dictionary.ts", import.meta.url), "utf8");
   const ids = [...dictionary.matchAll(/^\s+id: "([^"]+)"/gm)].map((match) => match[1]);
-  assert.equal(ids.length, 46);
+  assert.equal(ids.length, 54);
   for (const id of ids) assert.ok(mappedSection(id), id);
   assert.equal(sectionOf("encabezado"), "sitio");
   assert.equal(sectionOf("pasos-tramite"), "tramites");

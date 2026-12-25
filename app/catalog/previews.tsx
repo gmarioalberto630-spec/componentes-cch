@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 function stop(event: { preventDefault: () => void }) {
@@ -182,6 +182,14 @@ export function Pie() {
             <ul>
               <li><a href="#alumnos" onClick={stop}>Alumnos</a></li>
               <li><a href="#admin" onClick={stop}>Administración</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Privacidad</h3>
+            <ul>
+              <li><a href="#ubicacion" onClick={stop}>Aviso integral</a></li>
+              <li><a href="#ubicacion" onClick={stop}>Aviso simplificado</a></li>
+              <li><a href="#ubicacion" onClick={stop}>Código de ética</a></li>
             </ul>
           </div>
         </div>
@@ -872,6 +880,254 @@ export function Periodo() {
   );
 }
 
+export function Loader() {
+  const [phase, setPhase] = useState<"idle" | "showing" | "leaving">("showing");
+  const replay = () => {
+    setPhase("showing");
+    window.setTimeout(() => setPhase("leaving"), 1400);
+    window.setTimeout(() => setPhase("idle"), 1900);
+  };
+  useEffect(() => {
+    if (phase !== "showing") return;
+    const t1 = window.setTimeout(() => setPhase("leaving"), 1800);
+    const t2 = window.setTimeout(() => setPhase("idle"), 2300);
+    return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
+  }, [phase]);
+  return (
+    <div className="sp sp-pad">
+      <div className="sp-loader-box">
+        {phase !== "idle" ? (
+          <div className={`sp-loader${phase === "leaving" ? " is-leaving" : ""}`} aria-hidden="true">
+            <div className="sp-loader-mark">
+              <img src="/assets/logo-cch-sur-oro.png" alt="" />
+              <p className="sp-loader-name">CCH SUR</p>
+              <div className="sp-loader-rule" />
+              <p className="sp-loader-line">COMUNIDAD QUE TRANSFORMA</p>
+            </div>
+          </div>
+        ) : (
+          <p className="sp-title">Portada</p>
+        )}
+      </div>
+      <button className="sp-btn" type="button" onClick={replay}>Repetir carga</button>
+    </div>
+  );
+}
+
+const MEGAS = [
+  { trigger: "Sección A", title: "Comunidad y bienestar", links: ["Orientación", "Bienestar estudiantil", "Actividades culturales"] },
+  { trigger: "Sección B", title: "Vida académica", links: ["Asesorías", "Talleres", "Recursos de estudio"] },
+  { trigger: "Alumnos", title: "Alumnos", links: ["Plataforma", "Control Escolar", "Becas", "Calendario Escolar"] },
+];
+
+export function MenuMega() {
+  const [open, setOpen] = useState(0);
+  const active = MEGAS[open];
+  return (
+    <div className="sp">
+      <header className="sp-header">
+        <a className="sp-brand" href="#inicio" onClick={stop}>
+          <img src="/assets/logo-cch-sur-oro.png" alt="CCH Sur" />
+        </a>
+        <nav className="sp-nav" aria-label="Secciones del plantel">
+          {MEGAS.map((mega, index) => (
+            <button
+              key={mega.trigger}
+              className="sp-nav-btn"
+              type="button"
+              aria-expanded={open === index}
+              onClick={() => setOpen(open === index ? -1 : index)}
+            >
+              {mega.trigger}
+            </button>
+          ))}
+        </nav>
+      </header>
+      {open >= 0 ? (
+        <div className="sp-mega">
+          <img src="/assets/campus-cch-sur.jpg" alt="" />
+          <div>
+            <h2>{active.title}</h2>
+            <Who>Ver más</Who>
+          </div>
+          <ul>
+            {active.links.map((link) => (
+              <li key={link}><a href="#seccion" onClick={stop}>{link}</a></li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function BuscadorSitio() {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  return (
+    <div className="sp">
+      <header className="sp-header sp-header-search">
+        <span className="sp-brand">
+          <img src="/assets/logo-cch-sur-oro.png" alt="CCH Sur" />
+        </span>
+        <button
+          className="sp-search-split"
+          type="button"
+          aria-expanded={open}
+          aria-controls="buscar-sitio"
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span className="sp-search-label">Buscar</span>
+          <span className="sp-search-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="6" /><path d="M16 16l5 5" />
+            </svg>
+          </span>
+        </button>
+      </header>
+      {open ? (
+        <form
+          className="sp-search-panel"
+          role="search"
+          id="buscar-sitio"
+          onSubmit={(event) => { event.preventDefault(); setNote("En la muestra no se envió la búsqueda."); }}
+        >
+          <input type="search" name="q" aria-label="Buscar" placeholder="Buscar en el sitio…" />
+          <button className="go" type="submit" aria-label="Buscar">→</button>
+        </form>
+      ) : null}
+      {note ? <p className="sp-note-line" role="status">{note}</p> : null}
+    </div>
+  );
+}
+
+export function HeroVideo() {
+  return (
+    <div className="sp">
+      <section className="sp-hero">
+        <video
+          className="sp-hero-media"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster="/assets/hero-fi-poster.jpg"
+          aria-hidden="true"
+        >
+          <source src="/assets/hero-fi.mp4" type="video/mp4" />
+        </video>
+        <div className="sp-hero-copy">
+          <p className="sp-kicker">Colegio de Ciencias y Humanidades</p>
+          <h2>CCH Sur, <span className="sp-mark">comunidad</span> que transforma</h2>
+          <p>Un espacio para aprender, crear y participar. Consulta avisos, trámites y la vida del plantel en un solo lugar.</p>
+          <Who>Ver avisos</Who>
+        </div>
+      </section>
+      <p className="sp-muestra">Video de fondo de index2. Si se reducen las animaciones, queda el poster fijo.</p>
+    </div>
+  );
+}
+
+export function Banda() {
+  return (
+    <div className="sp sp-pad">
+      <section className="sp-band" id="correo">
+        <div className="sp-band-copy">
+          <h2 className="sp-title">Recursos para tu día a día</h2>
+          <p>Consulta guías, trámites y materiales de apoyo en un solo lugar.</p>
+          <Who>Ir al recurso</Who>
+        </div>
+        <div className="sp-band-media">
+          <img src="/assets/campus-cch-sur.jpg" alt="Edificio del plantel con murales iluminados al atardecer" />
+          <img src="/assets/hero-fi-poster.jpg" alt="" />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+const AUDIENCIA = [
+  ["sp-clip", "Soy alumno", "Servicios escolares, bienestar y recursos del plantel."],
+  ["sp-clip sp-clip-paper", "Soy aspirante", "Requisitos, fechas y todo sobre el ingreso."],
+  ["sp-clip sp-clip-deep", "Soy familia", "Acompañamiento y servicios para las familias."],
+  ["sp-clip sp-clip-slate", "Soy personal", "Herramientas y recursos para la labor docente."],
+];
+
+export function AudienciaFija() {
+  const [progress, setProgress] = useState(0);
+  return (
+    <div className="sp sp-pad">
+      <p className="sp-muestra">Baja dentro de la caja: el título se fija y los accesos se desplazan.</p>
+      <div
+        className="sp-pinbox"
+        onScroll={(event) => {
+          const el = event.currentTarget;
+          const max = el.scrollHeight - el.clientHeight;
+          setProgress(max > 0 ? el.scrollTop / max : 0);
+        }}
+      >
+        <div className="sp-pin-tall">
+          <div className="sp-pin-sticky">
+            <h2 className="sp-title">¿Qué buscas hoy?</h2>
+            <div className="sp-pin-track" style={{ transform: `translateX(${-progress * 55}%)` }}>
+              {AUDIENCIA.map(([kind, title, text]) => (
+                <a key={title} className={kind} href="#seccion" onClick={stop}>
+                  <strong>{title}</strong><span>{text}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Revelado() {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState<Set<number>>(new Set());
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          setVisible((prev) => new Set(prev).add(Number((entry.target as HTMLElement).dataset.index)));
+        }
+      }),
+      { root: box, threshold: 0.4 },
+    );
+    box.querySelectorAll("[data-index]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div className="sp sp-pad">
+      <p className="sp-muestra">Baja dentro de la caja: cada tarjeta aparece al entrar.</p>
+      <div className="sp-reveal-box" ref={boxRef}>
+        {["Sección uno", "Sección dos", "Sección tres", "Sección cuatro", "Sección cinco", "Sección seis"].map((title, index) => (
+          <div key={title} data-index={index} className={`sp-reveal-item${visible.has(index) ? " is-visible" : ""}`}>
+            <strong>{title}</strong>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ponytail: la estación es un documento HTML autónomo; la ficha solo lo registra, no se inventa un widget.
+export function Estacion() {
+  return (
+    <div className="sp sp-pad">
+      <article className="sp-note">
+        <h2>Estación meteorológica CCH Sur</h2>
+        <p>Documento independiente que vive en la carpeta de portada, fuera del portal. No se importa como componente: se publica tal cual.</p>
+        <Muestra>Archivo: cch-sur-portada/1_Estacion-Meteorologica-CCH-Sur_v2.html</Muestra>
+      </article>
+    </div>
+  );
+}
+
 export const PREVIEWS: Record<string, () => ReactElement> = {
   encabezado: Encabezado,
   hero: Hero,
@@ -919,4 +1175,12 @@ export const PREVIEWS: Record<string, () => ReactElement> = {
   directorio: Directorio,
   "tipo-enlace": TipoEnlace,
   periodo: Periodo,
+  loader: Loader,
+  "menu-mega": MenuMega,
+  "buscador-sitio": BuscadorSitio,
+  "hero-video": HeroVideo,
+  banda: Banda,
+  "audiencia-fija": AudienciaFija,
+  revelado: Revelado,
+  estacion: Estacion,
 };
